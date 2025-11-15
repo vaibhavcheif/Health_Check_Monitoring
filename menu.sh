@@ -1,7 +1,22 @@
 #!/bin/bash
 
+# ================================
+#  System Health Check Script
+#  Logs stored in /var/log/sys_health.log
+#  Supports:
+#     - Menu mode
+#     - Automated email mode (--email)
+# ================================
+
 LOG_FILE="/var/log/sys_health.log"
-EMAIL="your-email@example.com"
+EMAIL="vaibhavcheif1399@gmail.com"
+
+# Redirect all output to log file
+exec >> $LOG_FILE 2>&1
+
+# ------------------------
+#  System Health Functions
+# ------------------------
 
 check_disk_usage() {
     echo "Checking disk usage..."
@@ -26,27 +41,52 @@ check_cpu_usage() {
 send_report() {
     REPORT="/tmp/sys_health_report.txt"
     echo "Generating system health report..."
-    
+
     {
-        echo "=== System Health Report ==="
-        echo "Date: $(date)"
-        echo -e "\nDisk Usage:"
+        echo "======================================="
+        echo "        SYSTEM HEALTH REPORT"
+        echo "======================================="
+        echo "Generated on: $(date)"
+        echo
+
+        echo "------ Disk Usage ------"
         df -h
-        echo -e "\nRunning Services:"
+        echo
+
+        echo "------ Running Services ------"
         systemctl list-units --type=service --state=running
-        echo -e "\nMemory Usage:"
+        echo
+
+        echo "------ Memory Usage ------"
         free -m
-        echo -e "\nCPU Usage:"
+        echo
+
+        echo "------ CPU Usage ------"
         top -bn1 | grep "Cpu"
+        echo
     } > "$REPORT"
 
+    echo "Sending report to $EMAIL ..."
     mail -s "System Health Report" "$EMAIL" < "$REPORT"
     echo "Report sent successfully!"
 }
 
+# ------------------------------------------
+# Automated Mode (used by Cron with --email)
+# ------------------------------------------
+
+if [[ "$1" == "--email" ]]; then
+    send_report
+    exit 0
+fi
+
+# ------------------------
+#     Interactive Menu
+# ------------------------
+
 while true; do
     echo "============================="
-    echo " System Health Check Menu"
+    echo "   System Health Check Menu"
     echo "============================="
     echo "1. Check Disk Usage"
     echo "2. Monitor Running Services"
@@ -65,6 +105,8 @@ while true; do
         6) echo "Exiting..."; exit 0 ;;
         *) echo "Invalid option. Please try again." ;;
     esac
+
     echo "Press Enter to continue..."
     read
 done
+
